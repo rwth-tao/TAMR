@@ -57,8 +57,6 @@ solver is a separate, open-source codebase maintained by the m-AIA team:
 
 <https://git.rwth-aachen.de/aia/MAIA/Solver/>
 
-It is not included here.
-
 A full deployment needs three pieces:
 
 1. **m-AIA executable** built with the MPMD coupling interface. Clone and
