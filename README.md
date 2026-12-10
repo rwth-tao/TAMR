@@ -30,8 +30,9 @@ HydroGym; see `LICENSE` for attribution.
 - Python 3.10 or newer.
 - An MPI implementation (OpenMPI 4.x is used in the paper).
 - The **m-AIA** solver executable, built with the MPMD coupling interface.
-  m-AIA is a separate codebase (see "Deployment"); it is **not** included
-  in this repository.
+  m-AIA is open source at
+  <https://git.rwth-aachen.de/aia/MAIA/Solver/> but is **not** included in
+  this repository.
 - Python packages listed in `requirements.txt`. Training additionally needs
   PyTorch, TorchRL, and TensorDict (pinned in `requirements.txt`).
 
@@ -52,14 +53,19 @@ relative to that directory. The helper scripts in `scripts/` handle this.
 ## Deployment
 
 This repository contains the Python agent side of TAMR only. The m-AIA
-solver is a separate codebase maintained by the m-AIA team and will be
-released alongside the paper in its own repository; it is not included
-here.
+solver is a separate, open-source codebase maintained by the m-AIA team:
+
+<https://git.rwth-aachen.de/aia/MAIA/Solver/>
+
+It is not included here.
 
 A full deployment needs three pieces:
 
-1. **m-AIA executable** built with the MPMD coupling interface. The solver
-   release provides its own build instructions; this repository only
+1. **m-AIA executable** built with the MPMD coupling interface. Clone and
+   build it following the instructions in
+   <https://git.rwth-aachen.de/aia/MAIA/Solver/> (its README lists the
+   prerequisites — parallel NetCDF, OpenMPI >= 4, MPI-enabled FFTW — and
+   documents the `configure.py` / `make` steps); this repository only
    depends on the resulting executable.
 2. **Python environment** from this repository
    (`pip install -r requirements.txt && pip install -e .`).
