@@ -1,0 +1,92 @@
+env:
+  agent: DDPG
+  n_agents: 1
+  max_episode_steps: 22 # 22 actions x 601 steps: episode spans 80000->~93224 (asymptotic-error horizon)
+  max_episode_steps_validation: 22
+  num_episodes: 1
+  seed: 44
+  save_checkpoint_every: 0 # save "latest" at process exit (each multiTrain episode)
+  output_dir: ./results_transonic_tol_ep22/${env.agent}/${maia.environment}/Re_${maia.Re}/
+  configuration_name: ${env.agent}_${maia.environment}_Re-${maia.Re}_LR-${optim.actor_lr}_Subs-${maia.num_sim_substeps_per_actuation}_Seed-${env.seed}
+  data_path: ${env.output_dir}/${env.configuration_name}/
+  config_path: ./tamr/envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/config_transonic_ddpg_tol.yaml
+collector:
+  total_frames: 6160  # 280 episodes x 22 steps
+  init_random_frames: 264  # 12 episodes (22-step) of uniform random dual-weight actions
+  frames_per_batch: 22 # must equal env.max_episode_steps so one episode ends exactly at batch end
+  max_episode_steps: 22 # 22 actions x 601 steps: episode spans 80000->~93224 (asymptotic-error horizon)
+  init_env_steps: 0
+  device: cpu
+  env_per_collector: 1
+  reset_at_each_iter: false
+replay_buffer:
+  size: 3300 # ~last 150 episodes (same episode count as the 10-step campaign)
+  prb: 0
+  scratch_dir: ${env.output_dir}/${env.configuration_name}/data
+optim:
+  utd_ratio: 2.0 # more updates per transition now that buffer stays fresh
+  actor_warmup_frames: 792 # 36 episodes (22-step) critic-only
+  gamma: 0.99
+  loss_function: l2
+  actor_lr: 0.0003
+  critic_lr: 0.0003
+  weight_decay: 0.0
+  batch_size: 128
+  adam_eps: 1.0e-08
+  policy_update_delay: 1
+  target_update_polyak: 0.995
+network:
+  hidden_sizes:
+  - 256
+  - 256
+  activation: mish
+  use_lstm: false
+  default_policy_scale: 1.0
+  scale_lb: 0.1
+  device: cpu
+  ckpt_dir: ./checkpoints
+  noise_type: gaussian
+  sigma_init: 1.0
+  sigma_end: 0.1 # anneal exploration noise (std = sigma*0.1) linearly over total_frames
+logger:
+  backend: tensorboard
+  mode: online
+  eval_iter: 5000000
+maia:
+  environment: transonic
+  #path set for Re100 cylinder flow
+  grid_file: envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/properties_grid.toml
+  grid_file_path: envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/out/grid.Netcdf
+  runtime_property_file: envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/properties_run_rl_ddpg_s44.toml
+  geometry_file: envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/geometry_properties.toml
+  stl_path: envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/stl_3
+  restart: envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/out/restartVariables_80000.Netcdf
+
+  Re: 20  # solver Re; Re_D = 240 (D = 12)
+  cd_ref_file: data/cd_ref/cd_ref_transonic_cylinder.npy # w=(1,1) max-strength AMR reference, index-aligned (dt=0.023444 const, set by L9 base; AMR span 9<->12)
+  # tolerance reward (cylinder_environment.py get_reward):
+  #   r = -lambda*max(0, err - tol)/tol - mu*nocells/nocells_init
+  reward_tol: 0.0005  # calibrated w-sweep 2026-11-04 from S0=80000: errW floor (w=2) 0.017%, w=3 ~0.04% (boundary), w=5 0.08-0.24%; cells 440k/312k/210k/174k for w=1/2/3/5
+  reward_lambda: 5.0
+  reward_shape: softplus
+  reward_err_window: 3
+  reward_scale_div: 10.0
+  obs_augment: true
+  obs_augment_dim: 4  # [a_vort, a_p, cost dev, err/tol]
+  force_projection_length: 12.0  # cylinder diameter in solver units (Cd = cfx / D)  # 73-dim obs; old checkpoints incompatible
+  reward_mu: 1.0 # main suite: L10-uniform reference trajectory
+  # POD-based probe layout (probe_placement_pod.py), takes precedence over the default wake box;
+  # generate AFTER setup+cdref (needs out_fine PV snapshots) and BEFORE multiTrain
+  probe_file: data/transonic_cylinder/probes_pod_transonic_cylinder_n60.npy
+  observation_type:
+  - u
+  - v
+  - p
+  num_sim_substeps_per_actuation: 600  # 3 adaptations (interval 200) per action; ~5 actions per shedding period (2963 steps)
+  num_action_inputs: 2  # [w_vorticity, w_pressure-gradient] = 3+2a in [1,5], order = toml sensorType
+  w_slew_rate: 0.5  # max |dw| per action: slew 1.0 still allowed a 2.5<->4.5 ping-pong that crashed the shock foot (train 2026-11-04); 0.5 halves the churn amplitude
+  w_init: [1.5, 1.2]  # solver toml baseline weights at episode start
+  max_control: 1
+  omega: 0.2
+  render: false
+  nDim: 2

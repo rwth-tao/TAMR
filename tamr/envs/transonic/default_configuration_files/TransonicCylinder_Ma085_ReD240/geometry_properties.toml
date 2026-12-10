@@ -1,0 +1,21 @@
+#//////////////////////////////////////////////////////////////////////////////
+# GEOMETRY / BOUNDARY SEGMENTS
+#//////////////////////////////////////////////////////////////////////////////
+
+noSegments                 = 5
+
+filename.0                 = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/stl_3/domain_2D_0"
+filename.1                 = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/stl_3/domain_2D_2"
+filename.2                 = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/stl_3/domain_2D_3"
+filename.3                 = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/stl_3/domain_2D_1"
+filename.4                 = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/stl_3/domain_2D_4"
+
+"body_segments.boundary"   = [0, 1, 2, 3]
+"body_segments.cylinder"   = [4]
+
+BC.0                       = 100101011
+BC.1                       = 0
+BC.2                       = 0
+BC.3                       = 0
+BC.4                       = 3003
+#//////////////////////////////////////////////////////////////////////////////

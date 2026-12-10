@@ -1,0 +1,160 @@
+#-------------------------------------------------------------------------------
+# NACA0012 AoA16 Re100 - AMR warmup (adp chain), 0 -> 30000
+# Cylinder rladp_main init pattern, airfoil scales:
+#   dX = 1.28*270/2^12 = 0.084375, tau = 0.516 (original Re1000 case: L12, Ma 0.1),
+#   30000 steps = 18 chord-convective times (1642 steps/c at L12) = 12 shedding
+#   periods (T = 2480 steps, measured 2026-11-13). Settling verified on the L10
+#   warmup force log: cd/cl drift < 0.4% at step 30000 vs 50000. Adaptation ON.
+#   2026-11-13 decision A: warmup cadence 1000 -> 100. At interval=1000 only 30
+#   regrids fire and the vortical blanket is still half-grown at handoff (388k
+#   cells vs the 443k w=1 equilibrium) - every training episode then starts in a
+#   grid transient and the w1/w3 anchors become indistinguishable (measured).
+#   300 regrids converge the blanket to its equilibrium before handoff.
+#-------------------------------------------------------------------------------
+
+#---APPLICATION SETTINGS--------------------------------------------------------
+flowSolver                        = true
+gridGenerator                     = false
+restartFile                       = false
+initRestart                       = false
+
+#---FLOW VARIABLES--------------------------------------------------------------
+referenceLength                   = 8.0  # chord
+Ma                                = 0.1
+Re                                = 1000
+
+#---I/O-------------------------------------------------------------------------
+outputDir.default                 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_td3/out_adp/"
+gridInputFileName                 = "grid_adp.Netcdf"
+gridOutputFileName                = "grid_adp.Netcdf"
+outputInitialCondition            = true
+
+#---BALANCING & WEIGHTING-------------------------------------------------------
+partitionCellOffspringThreshold   = 200000
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+nDim                              = 2
+noSolvers                         = 1
+multiSolverGrid                   = false
+
+executionRecipe                   = "RECIPE_BASE"
+solvertype.default                = "MAIA_UNIFIED"
+
+#---SOLUTION PROPERTIES---------------------------------------------------------
+restartTimeStep                   = 0
+timeSteps                         = 30000       # warmup 0 -> 30000
+solutionInterval                  = 500000      # never: no PV during warmup
+restartInterval                   = 30000       # writes restart_30000 + restartGrid_0030000 (7-digit pad)
+residualInterval                  = 640000000   # Here, means never
+
+#---OBJECT / INERT JET BLOCK----------------------------------------------------
+# cylinder-form INERT block: zero-action jets = no forcing; kept only because
+# the wall BC id (lbBndCndIdx=[4]) is read from here by the Python env.
+lbNoJets                          = 2
+lbNoCylinder                      = 1
+lbBndCndIdx                       = [4]
+lbJetsPerCyl                      = [2]
+lbJetCenter                       = [0.0,0.0,
+                                     0.0,0.0]
+lbJetRadius                       = [0.5, 0.5]
+lbJetAngles                       = [1.57079, 4.7124]
+lbJetRanges                       = [0.2, 0.2]
+lbControlActions                  = [0.0, 0.0]
+
+#---GRID PROPERTIES-------------------------------------------------------------
+maxNoCells                        = 10000000
+scratchSize                       = 60.0
+
+reductionFactor                   = 1.28            # initial cell length is multiplied with this factor
+
+maxRfnmntLvl                      = 12
+domainLength                      = 270.0
+
+#-------------------------------------------------------------------------------
+#---LBM-------------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+#---I/O-------------------------------------------------------------------------
+outputDir.0                       = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_td3/out_adp/"
+geometryInputFileName.0           = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_td3/geometry.toml"
+useNonSpecifiedRestartFile        = false
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+solvertype.0                      = "MAIA_LATTICE_BOLTZMANN"
+solverMethod                      = "MAIA_LATTICE_BGKC"
+noDistributions                   = 9
+
+densityFluctuations               = false
+interfaceMethod                   = "FILIPPOVA"
+multiBCTreatment                  = "I-W-P"
+
+inOutTest                         = "perpOp"
+interpolationDistMethod           = "STD"  # analytic wall distance calculation
+gridCutTest                       = "SAT"
+interfaceCellSize                 = 10.0 # ratio of number interface cells to overall cells
+
+#---FLOW INITIALIZATION---------------------------------------------------------
+#initMethod                        = "LB_LAMINAR_INIT_PX"
+initMethod                        = "LB_LAMINAR_CYLINDER_INIT"
+
+initVelocityMethod                = "read"
+bndNormalMethod                   = "read"
+initialVelocityVectors            = [
+                                      1.0, 0.0, # negX
+                                      1.0, 0.0, # posX
+                                      1.0, 0.0, # negY
+                                      1.0, 0.0  # posY
+                                    ]
+bndNormalVectors                  = [
+                                      -1.0, 0.0, # negX
+                                      1.0, 0.0,  # posX
+                                      0.0,-1.0,  # negY
+                                      0.0, 1.0   # posY
+                                    ]
+
+# ramp viscosity for reasons of stability
+tanhInit                          = false   # switch for asymptotic increase of Re
+initRe                    = 1000.0   # initial Re
+initStartTime                     = 0       # global time at which the increase starts (in iterations)
+initTime                          = 2000    # time span for asymptotic increase (>99% of final value) (in iterations)
+
+#---GRID PROPERTIES-------------------------------------------------------------
+noHaloLayers.0                    = 2
+
+# ADAPTATION PROPERTIES
+allowInterfaceRefinement = false
+adaptation= true
+sensorType = ["VORTICITY"]
+sensorWeight = [1.0]     # match training's w=1 default so the handoff grid matches the first action
+saveSensorData = false
+adaptationStart = -1
+# 100-step cadence (decision A, see header): converges the handoff blanket. The
+# old "interval=100 destroys the flow (cd 2x)" diagnosis was WRONG: that was the
+# stale a_isBndryCell/a_bndId phantom-force bug, patched in restartBndCnd
+# 2026-11-13 (interval 100 vs 1000 gave identical results with the bug).
+adaptationInterval = 100
+lbGridChecks = true
+checkRefinementHoles = true
+
+mbBandWidth = [5.0, 2.0]
+refineDiagonals = false
+
+# NEW LB ADAPTATION PROPERTIES
+adaptationInitMethod = "INIT_DUPUIS_FILIPPOVA"
+initialAdaptation = false
+
+#---SRC TERMS-------------------------------------------------------------------
+lbSrcTerms                         = ["LB_SPONGE_EQCONST"]
+
+#---sponge (cylinder-proven values; trgU axial: AoA is geometric via rotated STL)
+spongeLayerThickness               = 10.0 # thickness in STL units (0 means off)
+spongeThicknessFactor              = [ 0.2,1.0, 0.2,0.2 ] # thickness factor per direction [negX, posX, negY, posY, negZ, posZ]
+spongeSigma                        = 0.2 # trg sigma at bndry
+spongeBeta                         = 2.0 # exponent of sigma function
+spongeTrgRho                       = 1.0
+spongeTrgU                         = [ 1.0, 0.0, 0.0 ] # relative to Ma
+
+#---FORCE LOG-------------------------------------------------------------------
+calculateWallForces               = true
+forceFileName                     = "force_init_adp_naca0012_16deg.log"
+calculateWallForcesInterval       = 1

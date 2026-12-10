@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv*/
+build/
+dist/
+
+# solver binaries and outputs
+tamr/maia
+*.Netcdf
+*.netcdf
+*.nc
+out/
+out_*/
+results*/
+runs*/
+checkpoints/
+*.pt
+*.log
+
+# figures and archives
+*.png
+*.pdf
+*.zip
+*.tar.gz
+
+.DS_Store
+.ipynb_checkpoints/

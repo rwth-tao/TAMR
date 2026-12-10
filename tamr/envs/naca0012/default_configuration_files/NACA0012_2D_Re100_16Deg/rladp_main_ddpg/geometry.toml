@@ -1,0 +1,19 @@
+# NACA0012 chord 8, geometric AoA 16 deg (STL rotated, nose-down convention of
+# the AoA-Ndeg family; inflow stays axial) - AMR training case, wall BC 2000
+# (plain no-slip; the flow-control jet wall 2007 is NOT used here).
+noSegments       = 5
+inOutSegmentsIds = [0,1,2,3]
+
+filename.0 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/stl/negX.stl"
+filename.1 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/stl/posX.stl"
+filename.2 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/stl/negY.stl"
+filename.3 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/stl/posY.stl"
+filename.4 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/stl/naca-0012_AoA-16deg_chord-8.0.stl"
+
+"body_segments.boundary" = [0,1,2,3,4]
+
+BC.0 = 1000
+BC.1 = 4000
+BC.2 = 4000
+BC.3 = 4000
+BC.4 = 2000

@@ -1,0 +1,53 @@
+#---APPLICATION SETINGS---------------------------------------------------------
+# AMR training grid (band 10<->12, cylinder rladp_main pattern):
+#   H0 = reductionFactor*domainLength = 1.28*270 = 345.6
+#   L10 cell 0.3375 = 23.7 cells/chord (coarsening floor; raised from L9 2026-11-13:
+#     L9 background gave an -8% cd / -9% cl bias vs uniform L12 that no sensorWeight
+#     could touch — pressure field is elliptic, vorticity sensor is blind to the
+#     irrotational near/far field; w=1 (59k L12 vortical blanket) == w=3 (2-ring wall
+#     skin) == 0.304 cd. L10 floor = ~285k cells, still 16x below the 4.56M reference)
+#   L12 cell 0.084375 = 94.8 cells/chord (refinement ceiling = uniform reference, tau=0.516)
+#   wall band: 3.0 STL units (~3c/8) around the airfoil pinned at L12
+flowSolver                        = false
+gridGenerator                     = true
+
+#---APPLICATION ENVIRONMENT-----------------------------------------------------
+outputDir                         = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_ddpg/out_adp/"
+geometryInputFileName             = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_ddpg/geometry.toml"
+gridOutputFileName                = "grid_adp.Netcdf"
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+nDim                              = 2
+noSolvers                         = 1
+multiSolverGrid                   = false
+
+#---GRID PROPERTIES-------------------------------------------------------------
+scratchSize                       = 60.0
+maxNoCells                        = 40000000    # maximum number of cells per process
+
+reductionFactor                   = 1.28       # factor by which level-0 cell length is multiplied
+noHaloLayers                      = 2
+partitionCellOffspringThreshold   = 500000
+
+minLevel                          =  10       # coarsening floor (L9 -> L10 2026-11-13, see header)
+maxUniformRefinementLevel         =  10       # uniform background level
+maxBoundaryRfnLvl                 =  12        # Boundary refinement to maxBoundaryRfnLevel
+maxRfnmntLvl                      =  12        # Local refinements to maxRfnmntLvl
+
+localRfnMethod                    =  2         # 0 no, 1 patch only, 2 boundary only, 3 both
+
+#-boundary refinment
+localBndRfnMethod                 = 2        # 0: default (level0), 1: based on local 2: based on localBndRfnDistance
+localBndRfnDistance                 =  3.0       # original Re1000 case value (d_bndry/D = 5/sqrt(Re) scaling)
+localBndRfnMinLvlDiff             = [0]       # difference between maxBoundaryRfnLvl and lowest target refinment level
+
+localRfnBoundaryIds               = [4]       # Ids of boundaries that are refined
+localRfnLvlDiff                   = [0]       # difference between maxBoundaryRfnLvl and bndry-Id
+smoothDistance                    = [10]      # number of cells used at least
+localMinBoundaryThreshold         = [10]      #
+
+#-patch refinment (unused: boundary-band only, cylinder main pattern)
+localRfnLvlMethods       = "B-B-B"
+localRfnLevelProperties  = [-5.0, -5.0, 20.0, 5.0,
+                            -2.0, -2.0, 10.0, 2.0,
+                            -1.0, -1.0, 5.0, 1.0]

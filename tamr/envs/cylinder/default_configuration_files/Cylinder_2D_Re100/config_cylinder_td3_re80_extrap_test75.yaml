@@ -1,0 +1,90 @@
+env:
+  agent: TD3
+  n_agents: 1
+  max_episode_steps: 75
+  max_episode_steps_validation: 75
+  num_episodes: 1
+  seed: 42
+  save_checkpoint_every: 0 # save "latest" at process exit (each multiTrain episode)
+  output_dir: ./results_re100_main_tol/${env.agent}/${maia.environment}/Re_${maia.Re}/
+  configuration_name: ${env.agent}_${maia.environment}_Re-${maia.Re}_LR-${optim.actor_lr}_Subs-${maia.num_sim_substeps_per_actuation}_Seed-${env.seed}_TEST75
+  data_path: ${env.output_dir}/${env.configuration_name}/
+  config_path: ./tamr/envs/cylinder/default_configuration_files/Cylinder_2D_Re100/config_cylinder_td3_re100_main_tol.yaml
+collector:
+  total_frames: 12000
+  init_random_frames: 300 # 12 episodes (25-step) of uniform random actions: critic must see the full action landscape (hump AND error cliff) before the actor chases its slope
+  frames_per_batch: 25 # must equal env.max_episode_steps (25) so one episode ends exactly at batch end
+  max_episode_steps: 75
+  init_env_steps: 0
+  device: cpu
+  env_per_collector: 1
+  reset_at_each_iter: false
+replay_buffer:
+  size: 1500 # ~last 50 episodes: stale data rolls out (anti-anchoring)
+  prb: 0
+  scratch_dir: ${env.output_dir}/${env.configuration_name}/data
+optim:
+  utd_ratio: 2.0 # more updates per transition now that buffer stays fresh
+  actor_warmup_frames: 900 # 36 episodes (25-step): critic-only updates before the actor starts chasing it
+  gamma: 0.99
+  loss_function: l2
+  actor_lr: 0.0003
+  critic_lr: 0.0003
+  weight_decay: 0.0
+  batch_size: 128
+  adam_eps: 1.0e-08
+  policy_update_delay: 2 # TD3 delayed policy updates
+  target_update_polyak: 0.995
+  num_qvalue_nets: 2 # TD3 twin critics
+  target_policy_noise: 0.2
+  noise_clip: 0.5
+network:
+  hidden_sizes:
+  - 256
+  - 256
+  activation: mish
+  use_lstm: false
+  default_policy_scale: 1.0
+  scale_lb: 0.1
+  device: cpu
+  ckpt_dir: ./checkpoints
+  sigma_init: 1.0
+  sigma_end: 0.1 # anneal exploration noise (std = sigma*0.1) linearly over total_frames
+logger:
+  backend: tensorboard
+  mode: online
+  eval_iter: 5000000
+maia:
+  environment: cylinder
+  #path set for Re100 cylinder flow
+  grid_file: envs/cylinder/default_configuration_files/Cylinder_2D_Re100/rladp_main_re80/properties_grid.toml
+  grid_file_path: envs/cylinder/default_configuration_files/Cylinder_2D_Re100/rladp_main_re80/out_adp/restart_5000.Netcdf
+  runtime_property_file: envs/cylinder/default_configuration_files/Cylinder_2D_Re100/rladp_main_re80/properties_run_rladp_test75.toml
+  geometry_file: envs/cylinder/default_configuration_files/Cylinder_2D_Re100/rladp_main_re80/geometry.toml
+  stl_path: envs/cylinder/default_configuration_files/Cylinder_2D_Re100/stl
+  restart: envs/cylinder/default_configuration_files/Cylinder_2D_Re100/rladp_main_re80/out_adp/restart_5000.Netcdf
+
+  Re: 80
+  cd_ref_file: data/cd_ref/cd_ref_re80_main_test75.npy
+  # tolerance reward (cylinder_environment.py get_reward):
+  #   r = -lambda*max(0, err - tol)/tol - mu*nocells/nocells_init
+  reward_tol: 0.008
+  reward_lambda: 5.0
+  reward_shape: softplus
+  reward_err_window: 3
+  reward_scale_div: 10.0
+  obs_augment: true  # 73-dim obs; old checkpoints incompatible
+  reward_mu: 1.0 # main suite: L10-uniform reference trajectory
+  # POD-based probe layout (probe_placement_pod.py), takes precedence over the default wake box;
+  # generate AFTER setup+cdref (needs out_fine PV snapshots) and BEFORE multiTrain
+  probe_file: data/cylinder_2d/probes_pod.npy
+  obs_norm_file: data/cylinder_2d/obs_norm.npy
+  observation_type:
+  - u
+  - v
+  num_sim_substeps_per_actuation: 400
+  num_action_inputs: 1
+  max_control: 1
+  omega: 0.2
+  render: false
+  nDim: 2

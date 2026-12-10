@@ -1,0 +1,15 @@
+# Core dependencies
+mpi4py
+gym
+numpy
+toml
+omegaconf
+einops
+tqdm
+
+# TorchRL training / evaluation stack (versions used in the paper)
+torch==2.6.0
+torchrl==0.7.0
+tensordict==0.7.0
+tensorboard==2.20.0
+matplotlib

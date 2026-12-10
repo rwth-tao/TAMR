@@ -1,0 +1,115 @@
+#//////////////////////////////////////////////////////////////////////////////
+# FLOW SOLVER -- transonic circular cylinder
+#//////////////////////////////////////////////////////////////////////////////
+gridGenerator              = false
+flowSolver                 = true
+noSolvers                  = 1
+multiSolverGrid            = false
+
+#//////////////////////////////////////////////////////////////////////
+# PHYSICS
+nDim                       = 2
+Ma                         = 0.85
+Re                 = 16.66666667
+govEqs                     = "NAVIER_STOKES"
+gamma                      = 1.4
+initialCondition           = 0
+reductionFactor            = 1.1
+timeSteps                 = 30000
+
+#//////////////////////////////////////////////////////////////////////
+# NUMERICS
+executionRecipe            = "RECIPE_BASE"
+solvertype.default         = "MAIA_UNIFIED"
+solvertype.0               = "MAIA_FINITE_VOLUME"
+solverMethod               = "MAIA_RUNGE_KUTTA"
+rkalpha-step               = [0.059, 0.14, 0.273, 0.5, 1.0]
+cfl                        = 0.25
+upwindCoefficient          = 0.0
+globalUpwindCoefficient    = 0.0
+cellMerging                = false
+timeStepVar                = 1
+timeStepMethod             = 1
+advectiveFluxScheme        = "AUSM"
+viscousFluxScheme          = "FIVE_POINT"
+surfaceValueReconstruction = "HOCD"
+volumeLimitWall            = 0.7
+volumeLimitOther           = 0.25
+reConstSVDWeightMode       = 2
+reExcludeBndryDiagonals    = true
+weights2ndOrder            = true
+
+#//////////////////////////////////////////////////////////////////////
+# ADAPTATION
+adaptation                 = true
+sensorType                 = ["VORTICITY", "DERIVATIVE"]
+sensorDerivativeVariables  = [3]
+sensorWeight               = [1.5, 1.2]
+# coarseRatio                = 0.9
+adaptationInterval         = 200
+adaptationStart            = -1
+initialAdaptation          = false
+allowInterfaceRefinement   = false
+checkRefinementHoles       = true
+saveSensorData             = false
+maxUniformRefinementLevel  = 9
+maxRfnmntLvl               = 11
+
+#//////////////////////////////////////////////////////////////////////
+# LOAD BALANCING
+balance                    = true
+loadBalancingMode          = 0
+testDynamicLoadBalancing   = false
+nonBlockingComm            = false
+balanceAfterAdaptation     = true
+
+#//////////////////////////////////////////////////////////////////////
+# INPUT / OUTPUT
+outputDir                  = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/out_reD200/"
+solutionOutput             = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/out_reD200/"
+gridInputFileName          = "grid.Netcdf"
+geometryInputFileName      = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/geometry_properties.toml"
+solutionInterval           = 2000000
+residualInterval           = 2000000
+dragOutputInterval         = 1
+restartFile                = true
+restartInterval                 = 30000
+useNonSpecifiedRestartFile = false
+restartTimeStep            = 80000
+
+#//////////////////////////////////////////////////////////////////////
+# CUTOFF BOUNDARY
+createBoundaryAtCutoff     = true
+cutOffBndryIds             = [17531, 17532, 17533]
+cutOffDirections           = [1, 2, 3]
+cutOffInterface            = [100101011]
+updateCutOff               = true
+cutOffCoordinates          = [-55.0, -94.0, 85.0, 94.0]
+
+#//////////////////////////////////////////////////////////////////////
+# ANGLED INFLOW
+
+#//////////////////////////////////////////////////////////////////////
+# BOUNDARY CONDITIONS / SPONGE
+maxNoBndryCndIds           = 10
+createSpongeBoundary       = true
+noMaxSpongeBndryCells      = 20000
+spongeBndryCndIds          = [17531, 17532, 17533]
+spongeDirections           = [1, 2, 3]
+spongeFactor               = [5.0, 5.0, 5.0]
+sigmaSponge                = [0.5, 0.5, 0.5]
+spongeLayerThickness       = 1.0
+
+#//////////////////////////////////////////////////////////////////////
+# MEMORY
+maxNoCells                 = 150000
+maxNoBndryCells            = 30000
+maxNoSurfaces              = 120000
+scratchSize                = 100.0
+#//////////////////////////////////////////////////////////////////////////////
+
+# --- keys read by the tamr env core (harmless to the solver) ---
+referenceLength            = 1.0
+domainLength               = 140.0
+lbBndCndIdx                = [4]
+forceCoefFileName                 = "forceCoef_adj_reD200.log"

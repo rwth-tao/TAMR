@@ -1,0 +1,39 @@
+#//////////////////////////////////////////////////////////////////////////////
+# GRID GENERATION
+#//////////////////////////////////////////////////////////////////////////////
+gridGenerator              = true
+flowSolver                 = false
+scratchSize                = 45.0
+noSolvers                  = 1
+multiSolverGrid            = false
+
+nDim                       = 2
+
+outputDir                  = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/out/"
+gridOutputFileName         = "grid.Netcdf"
+geometryInputFileName      = "envs/transonic/default_configuration_files/TransonicCylinder_Ma085_ReD240/geometry_properties.toml"
+
+#//////////////////////////////////////////////////////////////////////
+# REFINEMENT
+minLevel                   = 9
+maxRfnmntLvl               = 12
+maxUniformRefinementLevel  = 9
+maxBoundaryRfnLvl          = 11
+reductionFactor            = 1.1
+localRfnMethod             = 2
+localBndRfnMethod          = 0
+localMinBoundaryThreshold  = 6
+smoothDistance             = 6
+localRfnBoundaryIds        = [4]
+
+#//////////////////////////////////////////////////////////////////////
+# CUTOFF
+cutOff                     = 1
+cutOffMethod               = "B"
+cutOffCoordinates          = [-55.0, -94.0, 85.0, 94.0]
+
+#//////////////////////////////////////////////////////////////////////
+maxNoCells                 = 10000000
+noDomains                  = 1
+checkGridLbValidity        = false
+#//////////////////////////////////////////////////////////////////////////////

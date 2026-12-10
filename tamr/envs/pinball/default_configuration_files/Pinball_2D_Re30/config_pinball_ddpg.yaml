@@ -1,0 +1,72 @@
+env:
+  agent: DDPG
+  n_agents: 1
+  max_episode_steps: 30 #30 env steps x 230 substeps = 6900 solver steps (1000 -> 7900)
+  max_episode_steps_validation: 30
+  num_episodes: 1
+  seed: 42
+  save_checkpoint_every: 0 # save "latest" at process exit (each multiTrain episode)
+  output_dir: ./results_pinball/${env.agent}/${maia.environment}/Re_${maia.Re}/
+  configuration_name: ${env.agent}_${maia.environment}_Re-${maia.Re}_LR-${optim.actor_lr}_Subs-${maia.num_sim_substeps_per_actuation}_Seed-${env.seed}
+  data_path: ${env.output_dir}/${env.configuration_name}/
+  config_path: ./tamr/envs/pinball/default_configuration_files/Pinball_2D_Re30/config_pinball_ddpg.yaml
+collector:
+  total_frames: 12000
+  init_random_frames: 0
+  frames_per_batch: 30 # must equal env.max_episode_steps (30) so one episode ends exactly at batch end
+  max_episode_steps: 30
+  init_env_steps: 0
+  device: cpu
+  env_per_collector: 1
+  reset_at_each_iter: false
+replay_buffer:
+  size: 100000 # off-policy: keep history across episodes
+  prb: 0
+  scratch_dir: ${env.output_dir}/${env.configuration_name}/data
+optim:
+  utd_ratio: 1.0
+  gamma: 0.99
+  loss_function: l2
+  actor_lr: 0.0003
+  critic_lr: 0.0003
+  weight_decay: 0.0
+  batch_size: 128
+  adam_eps: 1.0e-08
+  policy_update_delay: 1
+  target_update_polyak: 0.995
+network:
+  hidden_sizes:
+  - 256
+  - 256
+  activation: mish
+  use_lstm: false
+  default_policy_scale: 1.0
+  scale_lb: 0.1
+  device: cpu
+  ckpt_dir: ./checkpoints
+  noise_type: gaussian
+logger:
+  backend: tensorboard
+  mode: online
+  eval_iter: 5000000
+maia:
+  environment: pinball
+  grid_file: envs/pinball/default_configuration_files/Pinball_2D_Re30/rladp/properties_grid.toml
+  grid_file_path: envs/pinball/default_configuration_files/Pinball_2D_Re30/rladp/out_adp/restart_1000.Netcdf
+  runtime_property_file: envs/pinball/default_configuration_files/Pinball_2D_Re30/rladp/properties_run_rladp.toml
+  geometry_file: envs/pinball/default_configuration_files/Pinball_2D_Re30/rladp/geometry.toml
+  stl_path: envs/pinball/default_configuration_files/Pinball_2D_Re30/rladp/stl
+  restart: envs/pinball/default_configuration_files/Pinball_2D_Re30/rladp/out_adp/restart_1000.Netcdf
+
+  Re: 30
+  cd_ref_file: data/cd_ref/cd_ref_pinball.npy # pinball Re30: L10-uniform reference total-cd trajectory
+  observation_type:
+  - u
+  - v
+  probe_box: [2.0, 12.0, 6, -1.8, 1.8, 7] # pinball Re30 default probe box
+  num_sim_substeps_per_actuation: 230
+  num_action_inputs: 1
+  max_control: 1
+  omega: 0.2
+  render: false
+  nDim: 2

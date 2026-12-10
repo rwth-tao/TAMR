@@ -1,0 +1,155 @@
+#-------------------------------------------------------------------------------
+# NACA0012 AoA16 Re100 - AMR TRAINING (adp chain, MPMD with Python env)
+# Episode: restart 30000 -> 30 actions x 250 substeps -> 37500 (3.0 shedding
+# periods, T=2480). 3 periods is the accuracy-horizon minimum: the w3 cd
+# response to coarsening incubates over multiple periods (instant component
+# ~0.27pp, full ~0.60pp only after 10-25k steps), so 1.2-period episodes could
+# not separate w1 from w3 (measured 2026-11-13). restartTimeStep MUST equal the
+# internal globalTimeStep of restart_30000.Netcdf.
+#-------------------------------------------------------------------------------
+
+#---APPLICATION SETTINGS--------------------------------------------------------
+flowSolver                        = true
+gridGenerator                     = false
+restartFile.default               = true
+initRestart                       = false
+
+#---FLOW VARIABLES--------------------------------------------------------------
+referenceLength                   = 8.0  # chord
+Ma                                = 0.1
+Re                                = 1000
+
+#---I/O-------------------------------------------------------------------------
+outputDir.default                 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_ddpg/out_adp/"
+gridInputFileName                 = "restartGrid_0030000.Netcdf"
+gridOutputFileName                = "restartGrid_0030000.Netcdf"
+outputInitialCondition            = false  # no initial-field PV per episode either
+
+#---BALANCING & WEIGHTING-------------------------------------------------------
+partitionCellOffspringThreshold   = 200000
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+nDim                              = 2
+noSolvers                         = 1
+multiSolverGrid                   = false
+
+executionRecipe                   = "RECIPE_BASE"
+solvertype.default                = "MAIA_UNIFIED"
+
+#---SOLUTION PROPERTIES---------------------------------------------------------
+restartTimeStep                   = 30000
+timeSteps                         = 1           # per MPMD command; env sends 250-substep batches
+solutionInterval                  = 2000000  # no PV/grid output during training
+restartInterval                   = 2000000      # effectively never
+residualInterval                  = 640000000  # Here, means never
+
+#---OBJECT / INERT JET BLOCK----------------------------------------------------
+# cylinder-form INERT block (see properties_run_init.toml); wall BC = 2000 in geometry.toml
+lbNoJets                          = 2
+lbNoCylinder                      = 1
+lbBndCndIdx                       = [4]
+lbJetsPerCyl                      = [2]
+lbJetCenter                       = [0.0,0.0,
+                                     0.0,0.0]
+lbJetRadius                       = [0.5, 0.5]
+lbJetAngles                       = [1.57079, 4.7124]
+lbJetRanges                       = [0.2, 0.2]
+lbControlActions                  = [0.0, 0.0]
+
+#---GRID PROPERTIES-------------------------------------------------------------
+maxNoCells                        = 10000000
+scratchSize                       = 60.0
+
+reductionFactor                   = 1.28            # initial cell length is multiplied with this factor
+
+maxRfnmntLvl                      = 12
+domainLength                      = 270.0
+
+#-------------------------------------------------------------------------------
+#---LBM-------------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+#---I/O-------------------------------------------------------------------------
+outputDir.0                       = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_ddpg/out_adp/"
+geometryInputFileName.0           = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_ddpg/geometry.toml"
+useNonSpecifiedRestartFile        = false
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+solvertype.0                      = "MAIA_LATTICE_BOLTZMANN"
+solverMethod                      = "MAIA_LATTICE_BGKC"
+noDistributions                   = 9
+
+densityFluctuations               = false
+interfaceMethod                   = "FILIPPOVA"
+multiBCTreatment                  = "I-W-P"
+
+inOutTest                         = "perpOp"
+interpolationDistMethod           = "STD"  # analytic wall distance calculation
+gridCutTest                       = "SAT"
+interfaceCellSize                 = 10.0 # ratio of number interface cells to overall cells
+
+#---FLOW INITIALIZATION---------------------------------------------------------
+#initMethod                        = "LB_LAMINAR_INIT_PX"
+initMethod                        = "LB_LAMINAR_CYLINDER_INIT"
+
+initVelocityMethod                = "read"
+bndNormalMethod                   = "read"
+initialVelocityVectors            = [
+                                      1.0, 0.0, # negX
+                                      1.0, 0.0, # posX
+                                      1.0, 0.0, # negY
+                                      1.0, 0.0  # posY
+                                    ]
+bndNormalVectors                  = [
+                                      -1.0, 0.0, # negX
+                                      1.0, 0.0,  # posX
+                                      0.0,-1.0,  # negY
+                                      0.0, 1.0   # posY
+                                    ]
+
+# ramp viscosity for reasons of stability
+tanhInit                          = false   # switch for asymptotic increase of Re
+initRe                    = 1000.0   # initial Re
+initStartTime                     = 0       # global time at which the increase starts (in iterations)
+initTime                          = 2000    # time span for asymptotic increase (>99% of final value) (in iterations)
+
+#---GRID PROPERTIES-------------------------------------------------------------
+noHaloLayers.0                    = 2
+
+# ADAPTATION PROPERTIES
+allowInterfaceRefinement = false
+adaptation= true
+sensorType = ["VORTICITY"]
+sensorWeight = [0.75]     # pre-first-action default; overwritten every action via MPMD
+saveSensorData = false
+adaptationStart = -1
+# one regrid per 250-substep action block (30 blocks/episode = 7500 steps =
+# 3.0 shedding periods; K=10 reward window x 250 = 2500 steps ~ 1 period).
+# Post-phantom-patch (2026-11-13) frequent regrid is safe: the old "cd 2x at
+# interval 100" was the stale-flag bug, not churn.
+adaptationInterval = 250
+lbGridChecks = true
+checkRefinementHoles = true
+
+mbBandWidth = [5.0, 2.0]
+refineDiagonals = false
+
+# NEW LB ADAPTATION PROPERTIES
+adaptationInitMethod = "INIT_DUPUIS_FILIPPOVA"
+initialAdaptation = false
+
+#---SRC TERMS-------------------------------------------------------------------
+lbSrcTerms                         = ["LB_SPONGE_EQCONST"]
+
+#---sponge
+spongeLayerThickness               = 10.0 # thickness in STL units (0 means off)
+spongeThicknessFactor              = [ 0.2,1.0, 0.2,0.2 ] # thickness factor per direction [negX, posX, negY, posY, negZ, posZ]
+spongeSigma                        = 0.2 # trg sigma at bndry
+spongeBeta                         = 2.0 # exponent of sigma function
+spongeTrgRho                       = 1.0
+spongeTrgU                         = [ 1.0, 0.0, 0.0 ] # relative to Ma
+
+#---FORCE LOG-------------------------------------------------------------------
+calculateWallForces               = true
+forceFileName                     = "force_naca0012_16deg_re1000_tol_ddpg.log"
+calculateWallForcesInterval       = 1

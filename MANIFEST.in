@@ -1,0 +1,4 @@
+recursive-include tamr *.yaml *.toml *.npy *.stl
+recursive-include tamr/data *.npy
+recursive-include tamr domain_2D_*
+include README.md LICENSE requirements.txt

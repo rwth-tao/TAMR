@@ -1,0 +1,27 @@
+noSegments       = 7
+inOutSegmentsIds = [0,1,2,3]
+
+filename.0 = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/stl/negX.stl"
+filename.1 = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/stl/posX.stl"
+filename.2 = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/stl/negY.stl"
+filename.3 = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/stl/posY.stl"
+filename.4 = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/stl/negZ.stl"
+filename.5 = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/stl/posZ.stl"
+filename.6 = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/stl/cylinder.stl"
+
+"body_segments.in"       = 0
+"body_segments.out"      = 1
+"body_segments.bottom"   = 2
+"body_segments.top"      = 3
+"body_segments.front"    = 4
+"body_segments.rear"     = 5
+"body_segments.cylinder" = 6
+
+# FV 3D external-flow BC codes per testcase/FV/3D_sphere_Re100_parallel
+BC.0 = 1001
+BC.1 = 1002
+BC.2 = 1011
+BC.3 = 1011
+BC.4 = 0
+BC.5 = 0
+BC.6 = 3003

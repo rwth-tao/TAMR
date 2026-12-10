@@ -1,0 +1,20 @@
+gridGenerator = true
+ partitionCellOffspringThreshold = 50000
+ flowSolver = false
+ noDomains = 8
+ outputDir = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/out/"
+ gridOutputFileName = "grid.Netcdf"
+ nDim = 3
+ dualTimeStepping = false
+ minLevel = 7
+ maxNoCells = 5000000
+ maxUniformRefinementLevel = 7
+ maxBoundaryRfnLvl = 7
+ maxRfnmntLvl = 7
+ reductionFactor = 1.0
+ geometryInputFileName = "envs/cylinder/default_configuration_files/Cylinder_3D_Re100_FV/geometry.toml"
+ "zone_solvers.first" = 0
+
+cutOff = 4
+cutOffMethod = "B"
+cutOffCoordinates = [-100.0, -100.0, -2.0, 100.0, 100.0, 2.0]

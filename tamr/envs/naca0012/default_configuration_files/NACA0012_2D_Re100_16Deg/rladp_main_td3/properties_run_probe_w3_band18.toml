@@ -1,0 +1,149 @@
+#-------------------------------------------------------------------------------
+# PROBE w=3 + mbBandWidth [18,9]: skin widened to default, from restart_50000, no re-warmup.
+# Purpose: w=3 upper bracket — lever range (err vs cd_ref) + cell-count ceiling (restart at end).
+# Phantom patch verified 2026-11-13; this run measures the achievable error floor.
+#-------------------------------------------------------------------------------
+
+#---APPLICATION SETTINGS--------------------------------------------------------
+flowSolver                        = true
+gridGenerator                     = false
+restartFile.default               = true
+initRestart                       = false
+
+#---FLOW VARIABLES--------------------------------------------------------------
+referenceLength                   = 8.0  # chord
+Ma                                = 0.1
+Re                                = 1000
+
+#---I/O-------------------------------------------------------------------------
+outputDir.default                 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_td3/out_adp/"
+gridInputFileName                 = "restartGrid_0050000.Netcdf"
+gridOutputFileName                = "restartGrid_0050000.Netcdf"
+outputInitialCondition            = false  # no initial-field PV per episode either
+
+#---BALANCING & WEIGHTING-------------------------------------------------------
+partitionCellOffspringThreshold   = 200000
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+nDim                              = 2
+noSolvers                         = 1
+multiSolverGrid                   = false
+
+executionRecipe                   = "RECIPE_BASE"
+solvertype.default                = "MAIA_UNIFIED"
+
+#---SOLUTION PROPERTIES---------------------------------------------------------
+restartTimeStep                   = 50000
+timeSteps                         = 25000     # one episode: 25 blocks x 1000
+solutionInterval                  = 2000000  # no PV/grid output during training
+restartInterval                   = 25000     # write restart at 75000 -> grid autopsy (cell count, level hist)
+residualInterval                  = 640000000  # Here, means never
+
+#---OBJECT / INERT JET BLOCK----------------------------------------------------
+# cylinder-form INERT block (see properties_run_init.toml); wall BC = 2000 in geometry.toml
+lbNoJets                          = 2
+lbNoCylinder                      = 1
+lbBndCndIdx                       = [4]
+lbJetsPerCyl                      = [2]
+lbJetCenter                       = [0.0,0.0,
+                                     0.0,0.0]
+lbJetRadius                       = [0.5, 0.5]
+lbJetAngles                       = [1.57079, 4.7124]
+lbJetRanges                       = [0.2, 0.2]
+lbControlActions                  = [0.0, 0.0]
+
+#---GRID PROPERTIES-------------------------------------------------------------
+maxNoCells                        = 10000000
+scratchSize                       = 60.0
+
+reductionFactor                   = 1.28            # initial cell length is multiplied with this factor
+
+maxRfnmntLvl                      = 12
+domainLength                      = 270.0
+
+#-------------------------------------------------------------------------------
+#---LBM-------------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+#---I/O-------------------------------------------------------------------------
+outputDir.0                       = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_td3/out_adp/"
+geometryInputFileName.0           = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main_td3/geometry.toml"
+useNonSpecifiedRestartFile        = false
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+solvertype.0                      = "MAIA_LATTICE_BOLTZMANN"
+solverMethod                      = "MAIA_LATTICE_BGKC"
+noDistributions                   = 9
+
+densityFluctuations               = false
+interfaceMethod                   = "FILIPPOVA"
+multiBCTreatment                  = "I-W-P"
+
+inOutTest                         = "perpOp"
+interpolationDistMethod           = "STD"  # analytic wall distance calculation
+gridCutTest                       = "SAT"
+interfaceCellSize                 = 10.0 # ratio of number interface cells to overall cells
+
+#---FLOW INITIALIZATION---------------------------------------------------------
+#initMethod                        = "LB_LAMINAR_INIT_PX"
+initMethod                        = "LB_LAMINAR_CYLINDER_INIT"
+
+initVelocityMethod                = "read"
+bndNormalMethod                   = "read"
+initialVelocityVectors            = [
+                                      1.0, 0.0, # negX
+                                      1.0, 0.0, # posX
+                                      1.0, 0.0, # negY
+                                      1.0, 0.0  # posY
+                                    ]
+bndNormalVectors                  = [
+                                      -1.0, 0.0, # negX
+                                      1.0, 0.0,  # posX
+                                      0.0,-1.0,  # negY
+                                      0.0, 1.0   # posY
+                                    ]
+
+# ramp viscosity for reasons of stability
+tanhInit                          = false   # switch for asymptotic increase of Re
+initRe                    = 1000.0   # initial Re
+initStartTime                     = 0       # global time at which the increase starts (in iterations)
+initTime                          = 2000    # time span for asymptotic increase (>99% of final value) (in iterations)
+
+#---GRID PROPERTIES-------------------------------------------------------------
+noHaloLayers.0                    = 2
+
+# ADAPTATION PROPERTIES
+allowInterfaceRefinement = false
+adaptation= true
+sensorType = ["VORTICITY"]
+sensorWeight = [3.0]     # upper bracket of the action range
+saveSensorData = false
+adaptationStart = -1
+# one regrid per 1000-substep action block (DIAG A: interval=100 churn destroyed the
+# Re=1000 separated flow, cd 2x; see properties_run_init.toml)
+adaptationInterval = 1000
+lbGridChecks = true
+checkRefinementHoles = true
+
+mbBandWidth = [18.0, 9.0]  # skin experiment: 5->18 cells (0.42->1.5 units)
+refineDiagonals = false
+
+# NEW LB ADAPTATION PROPERTIES
+adaptationInitMethod = "INIT_DUPUIS_FILIPPOVA"
+initialAdaptation = false
+
+#---SRC TERMS-------------------------------------------------------------------
+lbSrcTerms                         = ["LB_SPONGE_EQCONST"]
+
+#---sponge
+spongeLayerThickness               = 10.0 # thickness in STL units (0 means off)
+spongeThicknessFactor              = [ 0.2,1.0, 0.2,0.2 ] # thickness factor per direction [negX, posX, negY, posY, negZ, posZ]
+spongeSigma                        = 0.2 # trg sigma at bndry
+spongeBeta                         = 2.0 # exponent of sigma function
+spongeTrgRho                       = 1.0
+spongeTrgU                         = [ 1.0, 0.0, 0.0 ] # relative to Ma
+
+#---FORCE LOG-------------------------------------------------------------------
+calculateWallForces               = true
+forceFileName                     = "force_probe_w3_band18_naca0012.log"
+calculateWallForcesInterval       = 1

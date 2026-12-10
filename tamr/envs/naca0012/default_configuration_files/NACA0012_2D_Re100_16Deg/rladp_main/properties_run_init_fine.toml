@@ -1,0 +1,148 @@
+#-------------------------------------------------------------------------------
+# NACA0012 AoA16 Re100 - warmup (fine uniform L12 chain), 0 -> 30000
+# Same impulsive start as the adp chain -> phase-locked cd_ref comparison.
+# No adaptation, no PV output, no force log during warmup (cylinder pattern).
+# 30000 steps = 18 chord times = 12 shedding periods (T=2480); matches the adp warmup length.
+#-------------------------------------------------------------------------------
+
+#---APPLICATION SETTINGS--------------------------------------------------------
+flowSolver                        = true
+gridGenerator                     = false
+restartFile                       = false
+initRestart                       = false
+
+#---FLOW VARIABLES--------------------------------------------------------------
+referenceLength                   = 8.0  # chord
+Ma                                = 0.1
+Re                                = 1000
+
+#---I/O-------------------------------------------------------------------------
+outputDir.default                 = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main/out_fine/"
+gridInputFileName                 = "grid_fine.Netcdf"
+gridOutputFileName                = "grid_fine.Netcdf"
+outputInitialCondition            = true
+
+#---BALANCING & WEIGHTING-------------------------------------------------------
+partitionCellOffspringThreshold   = 200000
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+nDim                              = 2
+noSolvers                         = 1
+multiSolverGrid                   = false
+
+executionRecipe                   = "RECIPE_BASE"
+solvertype.default                = "MAIA_UNIFIED"
+
+#---SOLUTION PROPERTIES---------------------------------------------------------
+restartTimeStep                   = 0
+timeSteps                         = 30000       # warmup 0 -> 30000
+solutionInterval                  = 500000      # never: init transient PV must not pollute out_fine (POD tool globs PV_*)
+restartInterval                   = 30000       # writes restart_30000 (fine chain restartGrid is never referenced)
+residualInterval                  = 640000000   # Here, means never
+
+#---OBJECT / INERT JET BLOCK----------------------------------------------------
+# cylinder-form INERT block (see properties_run_init.toml)
+lbNoJets                          = 2
+lbNoCylinder                      = 1
+lbBndCndIdx                       = [4]
+lbJetsPerCyl                      = [2]
+lbJetCenter                       = [0.0,0.0,
+                                     0.0,0.0]
+lbJetRadius                       = [0.5, 0.5]
+lbJetAngles                       = [1.57079, 4.7124]
+lbJetRanges                       = [0.2, 0.2]
+lbControlActions                  = [0.0, 0.0]
+
+#---GRID PROPERTIES-------------------------------------------------------------
+maxNoCells                        = 10000000
+scratchSize                       = 200.0
+
+reductionFactor                   = 1.28            # initial cell length is multiplied with this factor
+
+maxRfnmntLvl                      = 12
+domainLength                      = 270.0
+
+#-------------------------------------------------------------------------------
+#---LBM-------------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+#---I/O-------------------------------------------------------------------------
+outputDir.0                       = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main/out_fine/"
+geometryInputFileName.0           = "envs/naca0012/default_configuration_files/NACA0012_2D_Re100_16Deg/rladp_main/geometry.toml"
+NonSpecifiedRestartFile           = false
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+solvertype.0                      = "MAIA_LATTICE_BOLTZMANN"
+solverMethod                      = "MAIA_LATTICE_BGKC"
+noDistributions                   = 9
+
+densityFluctuations               = false
+interfaceMethod                   = "FILIPPOVA"
+multiBCTreatment                  = "I-W-P"
+
+inOutTest                         = "perpOp"
+interpolationDistMethod           = "STD"  # analytic wall distance calculation
+gridCutTest                       = "SAT"
+interfaceCellSize                 = 10.0 # ratio of number interface cells to overall cells
+
+#---FLOW INITIALIZATION---------------------------------------------------------
+#initMethod                        = "LB_LAMINAR_INIT_PX"
+initMethod                        = "LB_LAMINAR_CYLINDER_INIT"
+
+initVelocityMethod                = "read"
+bndNormalMethod                   = "read"
+initialVelocityVectors            = [
+                                      1.0, 0.0, # negX
+                                      1.0, 0.0, # posX
+                                      1.0, 0.0, # negY
+                                      1.0, 0.0  # posY
+                                    ]
+bndNormalVectors                  = [
+                                      -1.0, 0.0, # negX
+                                      1.0, 0.0,  # posX
+                                      0.0,-1.0,  # negY
+                                      0.0, 1.0   # posY
+                                    ]
+
+# ramp viscosity for reasons of stability
+tanhInit                          = false   # switch for asymptotic increase of Re
+initRe                    = 1000.0   # initial Re
+initStartTime                     = 500000000      # never
+initTime                          = 200000000      # never
+
+#---GRID PROPERTIES-------------------------------------------------------------
+noHaloLayers.0                    = 2
+
+#---SRC TERMS-------------------------------------------------------------------
+lbSrcTerms                         = ["LB_SPONGE_EQCONST"]
+
+#---sponge
+spongeLayerThickness               = 10.0 # thickness in STL units (0 means off)
+spongeThicknessFactor              = [ 0.2,1.0, 0.2,0.2 ] # thickness factor per direction [negX, posX, negY, posY, negZ, posZ]
+spongeSigma                        = 0.2 # trg sigma at bndry
+spongeBeta                         = 2.0 # exponent of sigma function
+spongeTrgRho                       = 1.0
+spongeTrgU                         = [ 1.0, 0.0, 0.0 ] # relative to Ma
+
+#---FORCE LOG-------------------------------------------------------------------
+calculateWallForces               = false
+forceFileName                     = "force_main.log"
+calculateWallForcesInterval       = 1
+
+# ADAPTATION PROPERTIES (off on the fine chain)
+allowInterfaceRefinement = true
+adaptation= false
+sensorType = ["VORTICITY"]
+sensorWeight = [1.8]
+saveSensorData = false
+adaptationStart = -1
+adaptationInterval = 500
+lbGridChecks = true
+checkRefinementHoles = true
+
+mbBandWidth = [5.0, 2.0]
+refineDiagonals = false
+
+# NEW LB ADAPTATION PROPERTIES
+adaptationInitMethod = "INIT_DUPUIS_FILIPPOVA"
+initialAdaptation = false

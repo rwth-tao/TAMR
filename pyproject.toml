@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tamr"
+version = "0.1.0"
+description = "Tolerance-constrained reinforcement learning for adaptive mesh refinement with the m-AIA solver"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Yihan Tao"},
+    {name = "Miro Gondrum"},
+    {name = "Matthias Meinke"},
+    {name = "Jiaqing Kou"},
+]
+dependencies = [
+    "numpy",
+    "gym",
+    "mpi4py",
+    "toml",
+    "omegaconf",
+    "einops",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch==2.6.0",
+    "torchrl==0.7.0",
+    "tensordict==0.7.0",
+    "tensorboard",
+    "matplotlib",
+]
+
+[tool.setuptools.packages.find]
+include = ["tamr*"]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.package-data]
+tamr = [
+    "*.npy",
+    "data/**/*.npy",
+    "envs/**/*.yaml",
+    "envs/**/*.toml",
+    "envs/**/*.npy",
+    "envs/**/*.stl",
+    "envs/**/domain_2D_*",
+]

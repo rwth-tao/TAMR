@@ -1,0 +1,22 @@
+noSegments       = 5
+inOutSegmentsIds = [0,1,2,3]
+
+#filename.0 = "stl/negX.stl"
+#filename.1 = "stl/posX.stl"
+#filename.2 = "stl/negY.stl"
+#filename.3 = "stl/posY.stl"
+#filename.4 = "stl/cylinder.stl"
+
+filename.0 = "envs/cylinder/default_configuration_files/Cylinder_2D_Re100/stl/negX.stl"
+filename.1 = "envs/cylinder/default_configuration_files/Cylinder_2D_Re100/stl/posX.stl"
+filename.2 = "envs/cylinder/default_configuration_files/Cylinder_2D_Re100/stl/negY.stl"
+filename.3 = "envs/cylinder/default_configuration_files/Cylinder_2D_Re100/stl/posY.stl"
+filename.4 = "envs/cylinder/default_configuration_files/Cylinder_2D_Re100/stl/cylinder.stl"
+
+"body_segments.boundary" = [0,1,2,3,4]
+
+BC.0 = 1000
+BC.1 = 4000
+BC.2 = 4000
+BC.3 = 4000
+BC.4 = 2000

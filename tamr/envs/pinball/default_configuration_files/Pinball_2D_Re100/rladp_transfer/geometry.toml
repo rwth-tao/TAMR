@@ -1,0 +1,23 @@
+noSegments       = 7
+inOutSegmentsIds = [0,1,2,3]
+
+# STL paths are resolved relative to the mpirun CWD (= tamr/), not the
+# geometry.toml location -> full CWD-relative paths like the cylinder suite
+
+filename.0 = "envs/pinball/default_configuration_files/Pinball_2D_Re100/rladp_transfer/stl/negX.stl"
+filename.1 = "envs/pinball/default_configuration_files/Pinball_2D_Re100/rladp_transfer/stl/posX.stl"
+filename.2 = "envs/pinball/default_configuration_files/Pinball_2D_Re100/rladp_transfer/stl/negY.stl"
+filename.3 = "envs/pinball/default_configuration_files/Pinball_2D_Re100/rladp_transfer/stl/posY.stl"
+filename.4 = "envs/pinball/default_configuration_files/Pinball_2D_Re100/rladp_transfer/stl/cylinder_front.stl"
+filename.5 = "envs/pinball/default_configuration_files/Pinball_2D_Re100/rladp_transfer/stl/cylinder_up.stl"
+filename.6 = "envs/pinball/default_configuration_files/Pinball_2D_Re100/rladp_transfer/stl/cylinder_down.stl"
+
+"body_segments.boundary" = [0,1,2,3,4,5,6]
+
+BC.0 = 1000
+BC.1 = 4000
+BC.2 = 4000
+BC.3 = 4000
+BC.4 = 2000
+BC.5 = 2000
+BC.6 = 2000

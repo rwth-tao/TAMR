@@ -1,0 +1,178 @@
+
+#-------------------------------------------------------------------------------
+#---GENERAL---------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+#---APPLICATION SETTINGS--------------------------------------------------------
+flowSolver                        = true
+gridGenerator                     = false
+restartFile                       = false
+initRestart                       = false
+
+#---FLOW VARIABLES--------------------------------------------------------------
+referenceLength                   = 1.0  # Cylinder diameter
+Ma                                = 0.1
+Re                                = 110
+
+#---JET FORCING ON CYLINDER-----------------------------------------------------
+#lbNoJets                          = 2
+#lbNoCylinder                      = 1
+#lbBndCndIdx                       = [4]
+#lbJetsPerCyl                      = [2]
+#lbJetCenter                       = [0.0,0.0,   
+#                                     0.0,0.0]             # Center of cylinder for each individually
+#lbJetRadius                       = [0.5, 0.5]            # Radius of cylinder
+#lbJetAngles                       = [1.57079, 4.7124]     # 1/2 pi, 3/2 pi
+#lbJetRanges                       = [0.2, 0.2]            # jet thickness
+#lbControlActions                  = [0.0, 0.0]            # Here: [jetVel1, jetVel2] for each jet individually (sign matters ... not a magnitude)
+
+#---I/O-------------------------------------------------------------------------
+outputDir.default                 = "envs/cylinder/default_configuration_files/Cylinder_2D_Re100/rladp_main_re110/out_fine/"
+gridInputFileName                 = "grid_fine.Netcdf"
+gridOutputFileName                = "grid_fine.Netcdf"
+outputInitialCondition            = true #false
+
+#---BALANCING & WEIGHTING-------------------------------------------------------
+partitionCellOffspringThreshold   = 200000
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+nDim                              = 2
+noSolvers                         =1 #2
+multiSolverGrid                   = false#true
+
+#noDomains = 12
+executionRecipe                   = "RECIPE_BASE"
+solvertype.default                = "MAIA_UNIFIED"
+
+#---SOLUTION PROPERTIES---------------------------------------------------------
+restartTimeStep                   = 0
+timeSteps                         = 5000         # warmup 0 -> 5000 (Cl amplitude locks in by ~4000, see re100_reference_forces.png)
+solutionInterval                  = 50000       # never: init transient PV must not pollute out_fine (POD tool globs PV_*)
+restartInterval                   = 5000         # writes restart_5000 + restartGrid_005000
+residualInterval                  = 64000000  # Here, means never
+
+#---GRID PROPERTIES-------------------------------------------------------------
+maxNoCells                        = 2000000
+scratchSize                       = 10.0
+
+reductionFactor                   = 1.8            # initial cell length is multiplied with this factor
+
+maxRfnmntLvl                      = 10
+domainLength                      = 40.0 
+
+#-------------------------------------------------------------------------------
+#---LBM-------------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+#---I/O-------------------------------------------------------------------------
+outputDir.0                       = "envs/cylinder/default_configuration_files/Cylinder_2D_Re100/rladp_main_re110/out_fine/"
+geometryInputFileName.0           = "envs/cylinder/default_configuration_files/Cylinder_2D_Re100/rladp_main_re110/geometry.toml"
+NonSpecifiedRestartFile        = false # NOTE: true means overwriting restart_.Netcdf, else: restart_<timestep>.Netcdf
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+solvertype.0                      = "MAIA_LATTICE_BOLTZMANN"
+solverMethod                      = "MAIA_LATTICE_BGK"
+noDistributions                   = 9
+
+densityFluctuations               = false
+interfaceMethod                   = "FILIPPOVA"
+multiBCTreatment                  = "I-W-P"
+
+inOutTest                         = "perpOp"
+interpolationDistMethod           = "STD"  # analytic wall distance calculation
+gridCutTest                       = "SAT"
+interfaceCellSize                 = 10.0 # ratio of number interface cells to overall cells
+
+#---FLOW INITIALIZATION---------------------------------------------------------
+#initMethod                        = "LB_LAMINAR_INIT_PX"
+initMethod                        = "LB_LAMINAR_CYLINDER_INIT"
+
+initVelocityMethod                = "read"
+bndNormalMethod                   = "read"
+initialVelocityVectors            = [
+                                     1.0, 0.0, # negX
+                                      1.0, 0.0, # posX
+                                      1.0, 0.0, # negY
+                                      1.0, 0.0  # posY
+                                    ]
+bndNormalVectors                  = [ 
+                                      -1.0, 0.0, # negX
+                                      1.0, 0.0,  # posX
+                                      0.0,-1.0,  # negY
+                                      0.0, 1.0   # posY
+                                    ]
+
+
+# ramp viscosity for reasons of stability
+tanhInit                          = false   # switch for asymptotic increase of Re
+initRe                    = 100.0   # initial Re
+initStartTime                     = 500000000      # global time at which the increase starts (in iterations)
+initTime                          = 200000000    # time span for asymptotic increase (>99% of final value) (in iterations)
+
+#---GRID PROPERTIES-------------------------------------------------------------
+noHaloLayers.0                    = 2
+
+#---SRC TERMS-------------------------------------------------------------------
+lbSrcTerms                         = ["LB_SPONGE_EQCONST"]
+
+#---sponge
+spongeLayerThickness               = 10.0 # thickness in STL units (0 means off)
+spongeThicknessFactor              = [ 0.2,1.0, 0.2,0.2 ] # thickness factor per direction [negX, posX, negY, posY, negZ, posZ]
+spongeSigma                        = 0.2 # trg sigma at bndry
+spongeBeta                         = 2.0 # exponent of sigma function
+spongeTrgRho                       = 1.0
+spongeTrgU                         = [ 1.0, 0.0, 0.0 ] # relative to Ma
+
+#---FORCE LOG-------------------------------------------------------------------
+calculateWallForces               = false
+forceFileName                     = "force_main_re110.log"
+calculateWallForcesInterval       = 1
+
+# ADAPTATION PROPERTIES
+allowInterfaceRefinement = true #true
+adaptation= false
+sensorType = ["VORTICITY"]
+sensorWeight = [1.8]
+saveSensorData = false
+adaptationStart = -1
+adaptationInterval = 500
+lbGridChecks = true
+checkRefinementHoles = true
+
+mbBandWidth = [5.0, 2.0]
+refineDiagonals = false
+
+# NEW LB ADAPTATION PROPERTIES
+# Sensor setting for test case that need to be set in code
+#    SENSOR                   |  sensorWeight  |  cellSizeWeight  |  coarseRatio
+#--------------------------------------------------------------------------------
+# vorticit sensor             |      1.5       |       1.5        |      0.2
+# total pressure sensor       |      2.5       |       1.0        |      0.2
+# conservation of mass sensor |      1.5       |       1.0        |      0.2
+adaptationInitMethod = "INIT_DUPUIS_FILIPPOVA"
+initialAdaptation = false
+
+
+#-------------------------------------------------------------------------------
+#---POST------------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+#---I/O-------------------------------------------------------------------------
+#geometryInputFileName.1           = "envs/cylinder/default_configuration_files/Cylinder_2D_Re200/geometry.toml"
+#solutionOffset.1                  = 100000000000000000 # Here, never !
+
+#---NUMERICAL PROPERTIES--------------------------------------------------------
+#solvertype.1                      = "MAIA_POST_DATA"
+#postProcessing                    = false
+#noPostProcessing                  = 1
+#postProcessingSolverIds           = [0]
+#postProcessingType_0              = "POSTPROCESSING_LB"
+#postProcessingOps_0               = ["PP_PROBE_POINT_IN"]
+
+#--point sampling
+#pp_probePath                      = "probe/"
+#pp_probeCoordinates               = [ -1.0, 0.0]
+#pp_probeDerivatives               = true
+
+#---GRID PROPERTIES-------------------------------------------------------------
+#noHaloLayers.1                    = 1
